@@ -1,0 +1,179 @@
+# csv-sorter
+
+Sorts a CSV from standard input by one column and writes it to standard
+output: a redo of Rutgers 01:198:214 (Systems Programming) Project 0,
+*Simple CSV Sorter*, from Fall 2018. In C17, with POSIX `read(2)`. Each module
+is a set of typedef'd structs with functions that take the instance first
+(`csv_reader *self`, or `const csv_reader *self` when they don't change it).
+
+Projects 1 and 2 (a multiprocess and a multithreaded sorter over directory
+trees) build on this one, so the tokenizer and the table are components of
+their own, and the application is a thin `main.c` over them.
+
+## Building
+
+Needs CMake 3.25+, Ninja, and a C17 compiler. The tests are C++20 and fetch
+[doctest](https://github.com/doctest/doctest) at configure time.
+
+```bash
+cmake --preset debug && cmake --build --preset debug && ctest --preset debug
+```
+
+The `release` and `asan-ubsan` presets work the same way. Executables land
+in `build/<preset>/bin`.
+
+## Running
+
+```bash
+cat movie_metadata.csv | ./build/release/bin/simpleCSVsorter -c movie_title > sorted.csv
+```
+
+| Flag | Meaning |
+|------|---------|
+| `-c <column>` | Column to sort by, as the header names it. Required. |
+
+The header stays first; the records follow in ascending order of the
+column's fields.
+
+- **Numbers or text.** A column whose non-empty fields are all decimal
+  numbers sorts by value (`-10 < 9 < 200`). Any other column sorts byte by
+  byte, as `strcmp` compares.
+- **Empty fields first**, in their input order.
+- **Stable.** Records with equal fields keep their input order.
+- **Whitespace** at the ends of a field doesn't count when sorting, and
+  neither does U+00A0 (no-break space), which the IMDB data set leaves after
+  every title.
+- **Records are written as they were read**: same quoting, same spacing.
+  CRLF line breaks become LF.
+
+On a bad input (no `-c`, no such column, a record with the wrong number of
+fields, an enclosure that never closes), it prints the reason and the line
+number to standard error, writes nothing to standard output, and exits
+with status 1.
+
+## Design
+
+```
+components/
+  support/   status_code, text_buffer (growable byte array)
+  csv/       csv_reader: record-at-a-time tokenizer over a file descriptor
+  table/     csv_table: rows and their keys; mergesort.c
+app/         main.c: simpleCSVsorter
+tests/       doctest unit tests, and tests that run the app on data/
+```
+
+### Tokenizer (`csv_reader`)
+
+`csv_reader_next()` reads one record. It fills a fixed-size chunk with
+`read(2)` (64 KiB by default) and runs each byte through a finite-state
+machine. The state lives in the reader, not on the stack, so a field, an
+enclosure, or an escape can be split across chunks at any byte, and reading
+simply resumes in the next chunk. Memory is the chunk plus the longest
+record, however big the file is.
+
+| State | On delimiter | On line break | On `"` | On `\` | On other |
+|-------|--------------|---------------|--------|--------|----------|
+| `FIELD_START` | end field | end record (or skip a blank line) | → `ENCLOSURE` | → `FIELD_ESCAPE` | append → `FIELD` (skip spaces) |
+| `FIELD` | end field → `FIELD_START` | end record | append | → `FIELD_ESCAPE` | append |
+| `FIELD_ESCAPE` | append → `FIELD` | append → `FIELD` | append → `FIELD` | append → `FIELD` | append → `FIELD` |
+| `ENCLOSURE` | append | append | → `ENCLOSURE_END` | → `ENCLOSURE_ESCAPE` | append |
+| `ENCLOSURE_ESCAPE` | append → `ENCLOSURE` | append → `ENCLOSURE` | append → `ENCLOSURE` | append → `ENCLOSURE` | append → `ENCLOSURE` |
+| `ENCLOSURE_END` | end field → `FIELD_START` | end record | append `"` → `ENCLOSURE` | → `FIELD_ESCAPE` | append → `FIELD` |
+
+`ENCLOSURE_END` exists because a `"` inside an enclosure is ambiguous until
+the next byte: `""` is a literal quote (RFC 4180), and anything else closed
+the enclosure. The escape states exist for the same reason: an escape at the
+end of a chunk needs to remember itself. Ending the input in `ENCLOSURE` or
+`ENCLOSURE_ESCAPE` is an error; ending it anywhere else ends the record.
+
+The delimiter, enclosure, and escape are a `csv_dialect`; `','`, `'"'`, and
+`'\\'` by default. An escape of `'\0'` turns escaping off. Spaces and tabs
+outside an enclosure are trimmed from the ends of a field, and carriage
+returns outside one are dropped.
+
+The reader keeps each record's raw text as well as its fields, copied a span
+at a time rather than a byte at a time: from the start of the record to the
+line break, or to the end of the chunk before the chunk is overwritten.
+
+### Table (`csv_table`)
+
+The whole input has to be in memory to sort it, so it goes in one growable
+buffer: the header's raw text, then each record's raw text followed by its
+sort key. A `csv_row` is 32 bytes and refers to that text by offset, since
+the buffer moves as it grows. On a 95 MB input, peak memory is 120 MB.
+
+Once every record is read, the column's kind is decided: numbers if every
+non-empty key parses as a decimal number (`inf`, `nan`, and hex don't
+count), text otherwise. Then each row's key goes *in the row*:
+
+- **Numbers:** the parsed `double`, so `strtod` runs once per row, not
+  once per comparison.
+- **Text:** the key's first 8 bytes, big-endian and zero-padded, in a
+  `uint64_t`. Integer order on that prefix is `strcmp` order, so most
+  comparisons settle without touching the text at all. `strcmp` runs on the
+  rest of the keys only when their prefixes tie.
+
+### Sort (`mergesort.c`)
+
+Bottom-up mergesort: insertion-sort runs of 32 rows, then merge pairs of runs
+back and forth between the rows and one scratch array, doubling the run
+length each pass. Mergesort because the assignment asks for it, and because
+it's stable, which "empty fields first, in input order" needs (`qsort` makes
+no such promise). Two shortcuts: a merge whose runs are already in order is a
+`memcpy`, and the scratch array is allocated before anything moves, so a
+failed allocation leaves the rows as they were.
+
+`row_before()`, the comparison, is `static inline`, so it's compiled into the
+sort's loops rather than called through a function pointer as `qsort`'s
+comparator is. Timings on 400,000 rows (95 MB, generated to look like the
+IMDB data), best of 5, `-O3`:
+
+| Sort | `movie_title` | `director_name` | `gross` (number) |
+|------|--------------:|----------------:|-----------------:|
+| This mergesort: inlined, 8-byte prefix | **148 ms** | **47 ms** | **51 ms** |
+| Same, comparator through a function pointer | 177 ms | 56 ms | 69 ms |
+| Same, function pointer, `strcmp` without the prefix | 276 ms | 174 ms | — |
+| glibc `qsort` (not stable), function pointer | 153 ms | 81 ms | 96 ms |
+
+Inlining is worth 15–25%. The prefix is worth more, up to 3× on short,
+repetitive keys like names, because the cost of a text comparison is mostly
+the cache miss on the way to the text, not the call. Reading and tokenizing
+the same file takes about 500 ms, so that, not the sort, is where to look
+next.
+
+## Assumptions
+
+- The input is UTF-8 or ASCII. Text compares byte by byte, as `strcmp` does,
+  so `Zoo` sorts before `zoo`, and accented letters after `z`.
+- The first non-blank line is the header. Every record has as many fields as
+  the header.
+- Column names match exactly, after trimming, and are case-sensitive. If two
+  columns share a name, the first is used.
+- A column is numeric only if *every* non-empty field in it is a number. A
+  single `N/A` makes it text.
+- A lone `\r` is not a line break; only `\n` and `\r\n` are.
+- No record is longer than 2 GiB (`INT_MAX` bytes, for `printf`'s `%.*s`).
+
+## Testing
+
+`ctest` runs:
+
+- **`csv_reader` tests**: every case at chunk sizes of 1, 2, 3, 7, and 64 KiB,
+  so fields, enclosures, escapes, and CRLFs are split across chunks at every
+  possible point. Includes doubled enclosures, escapes in and out of
+  enclosures, line breaks in enclosures, blank lines, other dialects,
+  whitespace trimming, and unclosed enclosures.
+- **`csv_table` tests**: the assignment's example by `food` and by
+  `calories`; numeric and text detection; empty fields first; stability; keys
+  that tie on their 8-byte prefix; no-break spaces; and errors. Two
+  randomized tests sort 2,000 rows (more than one run, so merges run too)
+  and compare against `std::ranges::stable_sort`.
+- **App tests**: run `simpleCSVsorter` on `data/food.csv` and compare with the
+  expected files; check that bad arguments and unknown columns exit nonzero
+  with nothing on standard output.
+
+All pass under the `debug`, `release`, and `asan-ubsan` presets with GCC, and
+in a Clang debug build, with warnings as errors; `clang-tidy` is clean. Separately, on a
+generated 50,000-row IMDB-like file (quoted titles with commas, quotes, and
+line breaks; no-break spaces; empty fields), the output matched a Python
+reference built on the `csv` module byte for byte, for all 28 columns.
