@@ -1,5 +1,6 @@
 ///
 /// \file       status_code.h
+/// \ingroup    support
 /// \brief      Result codes returned by library functions.
 ///
 /// \author     Gemuele (Gem) Aludino
@@ -12,6 +13,9 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
+
+/// \addtogroup support
+/// @{
 
 ///
 /// \brief      Outcome of a library call that can fail.
@@ -39,6 +43,8 @@ typedef enum status_code {
 /// \return     A short, static, human-readable description.
 ///
 const char *status_code_string(status_code code);
+
+/// @}
 
 #ifdef __cplusplus
 }

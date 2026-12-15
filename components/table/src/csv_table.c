@@ -1,5 +1,6 @@
 ///
 /// \file       csv_table.c
+/// \ingroup    table
 /// \brief      A CSV held in memory, sortable by one column.
 ///
 /// \author     Gemuele (Gem) Aludino

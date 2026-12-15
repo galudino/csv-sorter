@@ -1,0 +1,48 @@
+///
+/// \file       groups.dox
+/// \brief      Topics: one per component.
+///
+/// \author     Gemuele (Gem) Aludino
+/// \date       2026-12-15
+///
+
+///
+/// \defgroup   support Support
+/// \brief      Status codes, and the growable byte array everything is stored in.
+///
+/// \details    Library functions that can fail return a ::status_code
+///             rather than exiting, so the caller decides how to report it.
+///             text_buffer is the one growable array: the reader keeps each
+///             record and its fields in one, and the table keeps the whole
+///             input in another.
+///
+///             Example: text_buffer_basics.c.
+///
+
+///
+/// \defgroup   csv CSV reader
+/// \brief      A record-at-a-time CSV tokenizer over a file descriptor.
+///
+/// \details    csv_reader reads fixed-size chunks with read(2) and runs each
+///             byte through a finite-state machine whose state survives from
+///             one chunk to the next. See @ref tokenizer for how it works.
+///
+///             Examples: read_records.c, custom_dialect.c.
+///
+
+///
+/// \defgroup   table Table and sort
+/// \brief      Records held in memory, keyed by one column, and the mergesort
+///             that orders them.
+///
+/// \details    See @ref sorting for how keys are stored and compared.
+///
+///             Example: sort_file.c.
+///
+
+///
+/// \defgroup   app Command-line program
+/// \brief      simpleCSVsorter: sorts standard input to standard output.
+///
+/// \details    See @ref usage.
+///

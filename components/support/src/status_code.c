@@ -1,5 +1,6 @@
 ///
 /// \file       status_code.c
+/// \ingroup    support
 /// \brief      Descriptions of status codes.
 ///
 /// \author     Gemuele (Gem) Aludino

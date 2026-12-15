@@ -1,0 +1,224 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "CMake: Configure",
+            "type": "cmake",
+            "command": "configure",
+            "preset": "${command:cmake.activeConfigurePresetName}",
+            "problemMatcher": []
+        },
+        {
+            "label": "CMake: Build",
+            "type": "cmake",
+            "command": "build",
+            "preset": "${command:cmake.activeBuildPresetName}",
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "problemMatcher": ["$gcc"]
+        },
+        {
+            "label": "CMake: Clean",
+            "type": "cmake",
+            "command": "clean",
+            "preset": "${command:cmake.activeBuildPresetName}",
+            "problemMatcher": []
+        },
+        {
+            "label": "CMake: Clean Rebuild",
+            "type": "cmake",
+            "command": "cleanRebuild",
+            "preset": "${command:cmake.activeBuildPresetName}",
+            "problemMatcher": ["$gcc"]
+        },
+        {
+            "label": "CMake: Test",
+            "type": "cmake",
+            "command": "ctest",
+            "preset": "${command:cmake.activeTestPresetName}",
+            "dependsOn": "CMake: Build",
+            "group": {
+                "kind": "test",
+                "isDefault": true
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Test: ASan + UBSan",
+            "type": "shell",
+            "command": "cmake --preset asan-ubsan && cmake --build --preset asan-ubsan && ctest --preset asan-ubsan",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "group": "test",
+            "problemMatcher": ["$gcc"]
+        },
+        {
+            "label": "Run: Sort a CSV",
+            "detail": "simpleCSVsorter -c <column> < <file>, printed to the terminal",
+            "type": "shell",
+            "command": "'${command:cmake.buildDirectory}/bin/simpleCSVsorter' -c '${input:column}' < '${input:csv}'",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "dependsOn": "CMake: Build",
+            "problemMatcher": []
+        },
+        {
+            "label": "Run: Sort a CSV to a File",
+            "detail": "Writes <build dir>/sorted.csv and opens nothing else",
+            "type": "shell",
+            "command": "'${command:cmake.buildDirectory}/bin/simpleCSVsorter' -c '${input:column}' < '${input:csv}' > '${command:cmake.buildDirectory}/sorted.csv' && echo 'Wrote ${command:cmake.buildDirectory}/sorted.csv'",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "dependsOn": "CMake: Build",
+            "problemMatcher": []
+        },
+        {
+            "label": "Run: Example: Read Records",
+            "type": "process",
+            "command": "${command:cmake.buildDirectory}/bin/read_records",
+            "args": ["${input:csv}", "${input:chunkSize}"],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "dependsOn": "CMake: Build",
+            "problemMatcher": []
+        },
+        {
+            "label": "Run: Example: Custom Dialect",
+            "type": "process",
+            "command": "${command:cmake.buildDirectory}/bin/custom_dialect",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "dependsOn": "CMake: Build",
+            "problemMatcher": []
+        },
+        {
+            "label": "Run: Example: Sort File",
+            "detail": "Writes <name>-sorted-<column>.csv next to the input",
+            "type": "process",
+            "command": "${command:cmake.buildDirectory}/bin/sort_file",
+            "args": ["${input:csv}", "${input:column}"],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "dependsOn": "CMake: Build",
+            "problemMatcher": []
+        },
+        {
+            "label": "Run: Example: Text Buffer Basics",
+            "type": "process",
+            "command": "${command:cmake.buildDirectory}/bin/text_buffer_basics",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "dependsOn": "CMake: Build",
+            "problemMatcher": []
+        },
+        {
+            "label": "Data: Generate Movies CSV",
+            "detail": "Writes data/generated/movies-<rows>.csv (gitignored)",
+            "type": "shell",
+            "command": "mkdir -p data/generated && python3 scripts/generate_movies.py ${input:rows} > data/generated/movies-${input:rows}.csv && echo 'Wrote data/generated/movies-${input:rows}.csv'",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Docs: Build",
+            "detail": "Doxygen HTML in <build dir>/docs/html",
+            "type": "cmake",
+            "command": "build",
+            "preset": "${command:cmake.activeBuildPresetName}",
+            "targets": ["docs"],
+            "problemMatcher": []
+        },
+        {
+            "label": "Docs: Serve",
+            "detail": "Serves the HTML on port 8000; in Codespaces, open the forwarded port",
+            "type": "shell",
+            "command": "python3 -m http.server 8000 --directory '${command:cmake.buildDirectory}/docs/html'",
+            "isBackground": true,
+            "dependsOn": "Docs: Build",
+            "problemMatcher": {
+                "owner": "docs",
+                "pattern": {
+                    "regexp": "^__never__$"
+                },
+                "background": {
+                    "activesBegin": "^Serving HTTP",
+                    "beginsPattern": "^Serving HTTP",
+                    "endsPattern": "^Serving HTTP"
+                }
+            }
+        },
+        {
+            "label": "Clang: Format Check",
+            "type": "shell",
+            "command": "git ls-files '*.c' '*.h' '*.cpp' '*.hpp' | xargs clang-format --dry-run --Werror",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": ["$gcc"]
+        },
+        {
+            "label": "Clang: Format All",
+            "type": "shell",
+            "command": "git ls-files '*.c' '*.h' '*.cpp' '*.hpp' | xargs clang-format -i",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Clang: Tidy",
+            "type": "shell",
+            "command": "run-clang-tidy -quiet -p '${command:cmake.buildDirectory}' '^${workspaceFolder}/(app|components|examples|tests)/.*\\.(c|cpp)$'",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "dependsOn": "CMake: Configure",
+            "problemMatcher": ["$gcc"]
+        }
+    ],
+    "inputs": [
+        {
+            "id": "csv",
+            "type": "pickString",
+            "description": "CSV to read (Data: Generate Movies CSV makes bigger ones)",
+            "options": [
+                "data/food.csv",
+                "data/movies.csv",
+                "data/generated/movies-10000.csv",
+                "data/generated/movies-100000.csv"
+            ],
+            "default": "data/food.csv"
+        },
+        {
+            "id": "column",
+            "type": "promptString",
+            "description": "Column to sort by (food.csv: food, calories, fat; movies.csv: movie_title, gross, ...)",
+            "default": "food"
+        },
+        {
+            "id": "chunkSize",
+            "type": "pickString",
+            "description": "Bytes per read(2)",
+            "options": ["1", "7", "4096", "65536"],
+            "default": "65536"
+        },
+        {
+            "id": "rows",
+            "type": "pickString",
+            "description": "Number of rows to generate",
+            "options": ["1000", "10000", "100000", "1000000"],
+            "default": "10000"
+        }
+    ]
+}

@@ -1,0 +1,83 @@
+name: Docs
+
+# Generate the Doxygen API reference.
+#
+# Every run uploads the HTML as a workflow artifact ("api-reference"):
+# download it from the run's summary page and open index.html. That works on
+# a private repository on any plan.
+#
+# Publishing to GitHub Pages is opt-in, since Pages on a private repository
+# needs a paid plan. To turn it on:
+#   1. Settings -> Pages -> Build and deployment -> Source: "GitHub Actions".
+#   2. Settings -> Secrets and variables -> Actions -> Variables:
+#      add PUBLISH_DOCS with the value true.
+# Then each push to main publishes the reference.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Allow one concurrent deployment; don't cancel an in-flight publish.
+concurrency:
+  group: pages-${{ github.event_name == 'pull_request' && github.ref || 'deploy' }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build doxygen graphviz
+
+      - name: Configure
+        run: >
+          cmake -S . -B build/docs -G Ninja
+          -DCSV_SORTER_BUILD_TESTS=OFF -DCSV_SORTER_BUILD_EXAMPLES=OFF
+
+      # Any Doxygen warning, such as an undocumented parameter, fails the build.
+      - name: Generate API reference
+        run: |
+          cmake --build build/docs --target docs 2>&1 | tee doxygen.log
+          ! grep -q 'warning:' doxygen.log
+
+      - name: Verify HTML was produced
+        run: test -f build/docs/docs/html/index.html
+
+      - name: Upload HTML for download
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-reference
+          path: build/docs/docs/html
+
+      - name: Upload Pages artifact
+        if: github.event_name != 'pull_request' && vars.PUBLISH_DOCS == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/docs/docs/html
+
+  deploy:
+    if: github.event_name != 'pull_request' && vars.PUBLISH_DOCS == 'true'
+    needs: build
+    runs-on: ubuntu-latest
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

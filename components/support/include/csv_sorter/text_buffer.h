@@ -1,5 +1,6 @@
 ///
 /// \file       text_buffer.h
+/// \ingroup    support
 /// \brief      Growable array of bytes.
 ///
 /// \author     Gemuele (Gem) Aludino
@@ -17,6 +18,9 @@
 extern "C" {
 #endif
 
+/// \addtogroup support
+/// @{
+
 ///
 /// \brief      Growable array of bytes, not necessarily NUL-terminated.
 ///
@@ -24,6 +28,11 @@ extern "C" {
 ///             one at a time costs O(n) overall. Clearing keeps the
 ///             capacity, so a buffer reused for every record of a file
 ///             stops allocating once it fits the longest one.
+///
+/// \par Example
+///             Build a C string, from text_buffer_basics.c:
+///
+/// \snippet    text_buffer_basics.c building
 ///
 typedef struct text_buffer {
     char *data;      ///< The bytes; NULL until the first allocation.
@@ -98,6 +107,8 @@ static inline status_code text_buffer_push(text_buffer *self, char byte) {
 /// \param      self        Buffer to empty.
 ///
 static inline void text_buffer_clear(text_buffer *self) { self->length = 0; }
+
+/// @}
 
 #ifdef __cplusplus
 }

@@ -99,3 +99,6 @@ compile_commands.json
 # Python helpers
 __pycache__/
 .venv/
+
+# Generated test data (Data: Generate Movies CSV); data/*.csv is tracked
+/data/generated/

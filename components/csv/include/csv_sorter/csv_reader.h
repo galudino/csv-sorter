@@ -1,5 +1,6 @@
 ///
 /// \file       csv_reader.h
+/// \ingroup    csv
 /// \brief      Record-at-a-time CSV tokenizer over a file descriptor.
 ///
 /// \author     Gemuele (Gem) Aludino
@@ -19,6 +20,9 @@
 extern "C" {
 #endif
 
+/// \addtogroup csv
+/// @{
+
 /// Bytes per read(2) when the caller has no reason to pick another size.
 #define CSV_READER_DEFAULT_CHUNK_SIZE 65536U
 
@@ -27,6 +31,14 @@ extern "C" {
 
 ///
 /// \brief      The characters that give a CSV its structure.
+///
+/// \details    csv_dialect_default() gives ',', '"', and '\\'. csv_reader_init()
+///             rejects a dialect whose characters it can't tell apart.
+///
+/// \par Example
+///             Semicolons, single quotes, and no escape, from custom_dialect.c:
+///
+/// \snippet    custom_dialect.c dialect
 ///
 typedef struct csv_dialect {
     char delimiter; ///< Separates fields; ',' by default.
@@ -86,6 +98,15 @@ typedef struct csv_text {
 ///             - Carriage returns outside an enclosure are dropped, so CRLF
 ///               line breaks read the same as LF.
 ///             - Lines that are empty or hold only whitespace are skipped.
+///
+///             @ref tokenizer explains the state machine.
+///
+/// \par Example
+///             Read a file one record at a time, from read_records.c:
+///
+/// \snippet    read_records.c reading
+///
+/// \see        csv_dialect, csv_table_load()
 ///
 typedef struct csv_reader {
     int fd;              ///< File descriptor to read from; not owned.
@@ -176,6 +197,8 @@ csv_text csv_reader_field(const csv_reader *self, size_t index);
 /// \return     The record's text.
 ///
 csv_text csv_reader_record(const csv_reader *self);
+
+/// @}
 
 #ifdef __cplusplus
 }

@@ -1,5 +1,6 @@
 ///
 /// \file       mergesort.c
+/// \ingroup    table
 /// \brief      Stable mergesort of CSV rows by their sort keys.
 ///
 /// \author     Gemuele (Gem) Aludino

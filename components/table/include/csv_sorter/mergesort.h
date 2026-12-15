@@ -1,5 +1,6 @@
 ///
 /// \file       mergesort.h
+/// \ingroup    table
 /// \brief      Stable mergesort of CSV rows by their sort keys.
 ///
 /// \author     Gemuele (Gem) Aludino
@@ -18,6 +19,9 @@
 extern "C" {
 #endif
 
+/// \addtogroup table
+/// @{
+
 ///
 /// \brief      Sort rows by their keys, ascending and stable.
 ///
@@ -34,6 +38,8 @@ extern "C" {
 ///             unchanged.
 ///
 status_code csv_rows_mergesort(csv_row *rows, size_t count, const char *text, csv_key_kind kind);
+
+/// @}
 
 #ifdef __cplusplus
 }

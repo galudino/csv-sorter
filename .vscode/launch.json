@@ -1,0 +1,126 @@
+{
+    "version": "0.2.0",
+    "inputs": [
+        {
+            "id": "sorterPath",
+            "type": "command",
+            "command": "cmake.launchTargetPath",
+            "args": {
+                "targetName": "simple_csv_sorter"
+            }
+        },
+        {
+            "id": "testsPath",
+            "type": "command",
+            "command": "cmake.launchTargetPath",
+            "args": {
+                "targetName": "csv_sorter_tests"
+            }
+        },
+        {
+            "id": "readRecordsPath",
+            "type": "command",
+            "command": "cmake.launchTargetPath",
+            "args": {
+                "targetName": "read_records"
+            }
+        },
+        {
+            "id": "sortFilePath",
+            "type": "command",
+            "command": "cmake.launchTargetPath",
+            "args": {
+                "targetName": "sort_file"
+            }
+        },
+        {
+            "id": "csv",
+            "type": "pickString",
+            "description": "CSV to read",
+            "options": ["data/food.csv", "data/movies.csv"],
+            "default": "data/food.csv"
+        },
+        {
+            "id": "column",
+            "type": "promptString",
+            "description": "Column to sort by",
+            "default": "food"
+        },
+        {
+            "id": "testCase",
+            "type": "promptString",
+            "description": "Test cases to run (doctest wildcard; * for all)",
+            "default": "*"
+        }
+    ],
+    "configurations": [
+        {
+            // gdb runs the program through a shell, so "<" redirects stdin,
+            // as the assignment's pipe does.
+            "name": "Debug simpleCSVsorter",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${input:sorterPath}",
+            "args": ["-c", "${input:column}", "<", "${workspaceFolder}/${input:csv}"],
+            "stopAtEntry": false,
+            "cwd": "${workspaceFolder}",
+            "environment": [],
+            "externalConsole": false,
+            "MIMode": "gdb",
+            "miDebuggerPath": "/usr/bin/gdb",
+            "setupCommands": [
+                {
+                    "description": "Enable GDB pretty printing",
+                    "text": "-enable-pretty-printing",
+                    "ignoreFailures": true
+                }
+            ]
+        },
+        {
+            "name": "Debug csv_sorter_tests",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${input:testsPath}",
+            "args": ["--test-case=${input:testCase}"],
+            "stopAtEntry": false,
+            "cwd": "${workspaceFolder}",
+            "environment": [],
+            "externalConsole": false,
+            "MIMode": "gdb",
+            "miDebuggerPath": "/usr/bin/gdb",
+            "setupCommands": [
+                {
+                    "description": "Enable GDB pretty printing",
+                    "text": "-enable-pretty-printing",
+                    "ignoreFailures": true
+                }
+            ]
+        },
+        {
+            "name": "Debug read_records (1-byte chunks)",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${input:readRecordsPath}",
+            "args": ["${workspaceFolder}/${input:csv}", "1"],
+            "stopAtEntry": false,
+            "cwd": "${workspaceFolder}",
+            "environment": [],
+            "externalConsole": false,
+            "MIMode": "gdb",
+            "miDebuggerPath": "/usr/bin/gdb"
+        },
+        {
+            "name": "Debug sort_file",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${input:sortFilePath}",
+            "args": ["${workspaceFolder}/${input:csv}", "${input:column}"],
+            "stopAtEntry": false,
+            "cwd": "${workspaceFolder}",
+            "environment": [],
+            "externalConsole": false,
+            "MIMode": "gdb",
+            "miDebuggerPath": "/usr/bin/gdb"
+        }
+    ]
+}

@@ -1,5 +1,6 @@
 ///
 /// \file       csv_table.h
+/// \ingroup    table
 /// \brief      A CSV held in memory, sortable by one column.
 ///
 /// \author     Gemuele (Gem) Aludino
@@ -19,6 +20,9 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
+
+/// \addtogroup table
+/// @{
 
 ///
 /// \brief      How a column's keys compare.
@@ -58,6 +62,13 @@ typedef struct csv_row {
 /// \details    All text lives in one buffer: the header's raw text, then
 ///             each record's raw text followed by its sort key. Rows refer
 ///             to it by offset, since the buffer moves as it grows.
+///
+///             @ref sorting explains how keys are stored and compared.
+///
+/// \par Example
+///             Load, sort, and write a file, from sort_file.c:
+///
+/// \snippet    sort_file.c sorting
 ///
 typedef struct csv_table {
     text_buffer text;      ///< Raw text of the header and records, and each sort key.
@@ -129,6 +140,8 @@ status_code csv_table_sort(csv_table *self);
 /// \return     STATUS_OK or STATUS_FILE_ERROR.
 ///
 status_code csv_table_write(const csv_table *self, FILE *stream);
+
+/// @}
 
 #ifdef __cplusplus
 }

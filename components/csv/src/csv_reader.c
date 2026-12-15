@@ -1,5 +1,6 @@
 ///
 /// \file       csv_reader.c
+/// \ingroup    csv
 /// \brief      Record-at-a-time CSV tokenizer over a file descriptor.
 ///
 /// \author     Gemuele (Gem) Aludino
@@ -30,7 +31,7 @@ csv_dialect csv_dialect_default(void) {
 ///
 /// \param      c           Character to check.
 ///
-/// \return     True for '\n' and '\r'.
+/// \return     True for a line feed or a carriage return.
 ///
 static bool is_line_break(char c) { return c == '\n' || c == '\r'; }
 
@@ -39,7 +40,7 @@ static bool is_line_break(char c) { return c == '\n' || c == '\r'; }
 ///
 /// \param      c           Character to check.
 ///
-/// \return     True for ' ' and '\t'.
+/// \return     True for a space or a tab.
 ///
 static inline bool is_space(char c) { return c == ' ' || c == '\t'; }
 

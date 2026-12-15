@@ -12,6 +12,8 @@ project(
 #------------------------------------------------------------------------------
 
 option(CSV_SORTER_BUILD_TESTS "Build unit tests" ${PROJECT_IS_TOP_LEVEL})
+option(CSV_SORTER_BUILD_EXAMPLES "Build the examples in examples/" ${PROJECT_IS_TOP_LEVEL})
+option(CSV_SORTER_BUILD_DOCS "Add a Doxygen 'docs' target" ${PROJECT_IS_TOP_LEVEL})
 
 # Put every executable in <build dir>/bin.
 if(NOT CMAKE_RUNTIME_OUTPUT_DIRECTORY)
@@ -35,6 +37,13 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 include("${PROJECT_SOURCE_DIR}/cmake/CompilerWarnings.cmake")
 
+# enable_testing() rather than include(CTest): CTest adds dozens of dashboard
+# targets that clutter the CMake Tools target picker. It comes before any
+# add_subdirectory(), since examples/ registers tests too.
+if(CSV_SORTER_BUILD_TESTS)
+    enable_testing()
+endif()
+
 #------------------------------------------------------------------------------
 # Components
 #------------------------------------------------------------------------------
@@ -50,12 +59,45 @@ add_subdirectory(components/table)
 add_subdirectory(app)
 
 #------------------------------------------------------------------------------
+# Examples
+#------------------------------------------------------------------------------
+
+if(CSV_SORTER_BUILD_EXAMPLES)
+    add_subdirectory(examples)
+endif()
+
+#------------------------------------------------------------------------------
 # Tests
 #------------------------------------------------------------------------------
 
 if(CSV_SORTER_BUILD_TESTS)
-    # enable_testing() rather than include(CTest): CTest adds dozens of
-    # dashboard targets that clutter the CMake Tools target picker.
-    enable_testing()
     add_subdirectory(tests)
+endif()
+
+#------------------------------------------------------------------------------
+# Documentation
+#------------------------------------------------------------------------------
+
+if(CSV_SORTER_BUILD_DOCS)
+    find_package(Doxygen QUIET)
+
+    if(DOXYGEN_FOUND)
+        set(DOXYGEN_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/docs")
+
+        configure_file(
+            "${PROJECT_SOURCE_DIR}/docs/Doxyfile.in"
+            "${CMAKE_CURRENT_BINARY_DIR}/Doxyfile"
+            @ONLY
+        )
+
+        # The HTML lands in <build dir>/docs/html; open index.html there.
+        add_custom_target(docs
+            COMMAND "${DOXYGEN_EXECUTABLE}" "${CMAKE_CURRENT_BINARY_DIR}/Doxyfile"
+            WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
+            COMMENT "Generating Doxygen documentation in ${DOXYGEN_OUTPUT_DIRECTORY}/html"
+            VERBATIM
+        )
+    else()
+        message(STATUS "Doxygen not found; documentation disabled")
+    endif()
 endif()

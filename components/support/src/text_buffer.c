@@ -1,5 +1,6 @@
 ///
 /// \file       text_buffer.c
+/// \ingroup    support
 /// \brief      Growable array of bytes.
 ///
 /// \author     Gemuele (Gem) Aludino

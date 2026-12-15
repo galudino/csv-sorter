@@ -1,5 +1,6 @@
 ///
 /// \file       main.c
+/// \ingroup    app
 /// \brief      Entry point for simpleCSVsorter.
 ///
 /// \details    Reads a CSV from standard input, sorts its records by one

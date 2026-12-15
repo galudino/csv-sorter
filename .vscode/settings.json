@@ -1,0 +1,68 @@
+{
+    "cmake.useCMakePresets": "always",
+    "cmake.configureOnOpen": true,
+    "cmake.automaticReconfigure": true,
+    "cmake.buildBeforeRun": true,
+    "cmake.ctest.testExplorerIntegrationEnabled": true,
+    "cmake.ctest.parallelJobs": 0,
+
+    "C_Cpp.default.configurationProvider": "ms-vscode.cmake-tools",
+    "C_Cpp.default.cStandard": "c17",
+    "C_Cpp.default.cppStandard": "c++20",
+
+    // clang-format, from the repository's .clang-format, on every save.
+    "C_Cpp.formatting": "clangFormat",
+    "C_Cpp.clang_format_style": "file",
+    "C_Cpp.clang_format_fallbackStyle": "none",
+    "editor.formatOnSave": true,
+    "editor.rulers": [100],
+
+    // clang-tidy, from the repository's .clang-tidy, as files are opened and saved.
+    "C_Cpp.codeAnalysis.clangTidy.enabled": true,
+    "C_Cpp.codeAnalysis.clangTidy.useBuildPath": true,
+    "C_Cpp.codeAnalysis.runAutomatically": true,
+
+    "editor.insertSpaces": true,
+    "editor.tabSize": 4,
+    "files.insertFinalNewline": true,
+    "files.trimTrailingWhitespace": true,
+    "files.associations": {
+        "*.dox": "cpp",
+        "Doxyfile.in": "properties"
+    },
+    "[c]": {
+        "editor.defaultFormatter": "ms-vscode.cpptools"
+    },
+    "[cpp]": {
+        "editor.defaultFormatter": "ms-vscode.cpptools"
+    },
+    "[markdown]": {
+        "editor.formatOnSave": false,
+        "files.trimTrailingWhitespace": false
+    },
+
+    // Doxygen comments in the repository's style: type /// above a
+    // declaration and press Enter.
+    "doxdocgen.c.firstLine": "///",
+    "doxdocgen.c.commentPrefix": "/// ",
+    "doxdocgen.c.lastLine": "///",
+    "doxdocgen.c.triggerSequence": "///",
+    "doxdocgen.generic.briefTemplate": "\\brief      {text}",
+    "doxdocgen.generic.paramTemplate": "\\param      {param}        ",
+    "doxdocgen.generic.returnTemplate": "\\return     {type}",
+    "doxdocgen.generic.includeTypeAtReturn": false,
+    "doxdocgen.generic.order": ["brief", "empty", "param", "empty", "return"],
+    "doxdocgen.file.fileTemplate": "\\file       {name}",
+    "doxdocgen.generic.authorName": "Gemuele (Gem) Aludino",
+    "doxdocgen.generic.authorTag": "\\author     {author}",
+    "doxdocgen.generic.dateTemplate": "\\date       {date}",
+    "doxdocgen.generic.dateFormat": "YYYY-MM-DD",
+    "doxdocgen.file.fileOrder": ["file", "brief", "empty", "author", "date"],
+
+    "search.exclude": {
+        "build/": true
+    },
+    "files.watcherExclude": {
+        "**/build/**": true
+    }
+}

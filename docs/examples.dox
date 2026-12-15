@@ -1,0 +1,93 @@
+///
+/// \file       examples.dox
+/// \brief      The example programs in examples/.
+///
+/// \author     Gemuele (Gem) Aludino
+/// \date       2026-12-15
+///
+
+///
+/// \page       examples_page Example programs
+///
+/// Each example is built with the project (`CSV_SORTER_BUILD_EXAMPLES`) and
+/// run by ctest, which checks its output. Executables land in
+/// `build/<preset>/bin`.
+///
+/// | Example | Shows | Run it |
+/// |---------|-------|--------|
+/// | read_records.c | Reading a file record by record; fields; line numbers; small chunks | `read_records data/movies.csv 7` |
+/// | custom_dialect.c | Another dialect (`;`, `'`, no escape), read through a pipe | `custom_dialect` |
+/// | sort_file.c | Load, sort, and write with csv_table; reporting errors by line | `sort_file data/food.csv calories` |
+/// | text_buffer_basics.c | Appending to, terminating, and clearing a text_buffer | `text_buffer_basics` |
+///
+/// ### Sample data
+///
+/// data/food.csv, the assignment's example:
+///
+/// \include food.csv
+///
+/// read_records prints it as:
+///
+/// ```
+/// line 1, 3 fields: [food] [calories] [fat]
+/// line 2, 3 fields: [soup] [200] [12]
+/// line 3, 3 fields: [pie] [500] [25]
+/// line 4, 3 fields: [celery] [-10] [0]
+/// ```
+///
+
+///
+/// \example    read_records.c
+///
+/// Opens a file with open(2), reads it with a csv_reader, and prints each
+/// record's line number and fields. The optional second argument sets the
+/// chunk size; try 1 to see that a record reads the same however the file
+/// is split.
+///
+/// ```
+/// $ read_records data/food.csv 2
+/// line 1, 3 fields: [food] [calories] [fat]
+/// line 2, 3 fields: [soup] [200] [12]
+/// line 3, 3 fields: [pie] [500] [25]
+/// line 4, 3 fields: [celery] [-10] [0]
+/// ```
+///
+
+///
+/// \example    custom_dialect.c
+///
+/// Reads semicolon-separated text with single-quoted fields through a pipe,
+/// with escaping off, so Windows paths keep their backslashes.
+///
+/// ```
+/// $ custom_dialect
+/// name | price | path
+/// Brie; aged | 12,50 | C:\cheese\brie.txt
+/// Gouda | 9,75 | C:\cheese\gouda.txt
+/// ```
+///
+
+///
+/// \example    sort_file.c
+///
+/// Sorts `<name>.csv` by a column into `<name>-sorted-<column>.csv`, the
+/// naming Project 1 uses: the per-file step of the multiprocess sorter.
+///
+/// ```
+/// $ sort_file data/food.csv calories
+/// Sorted 3 records by calories (numbers): data/food-sorted-calories.csv
+/// ```
+///
+
+///
+/// \example    text_buffer_basics.c
+///
+/// Builds a comma-separated string in a text_buffer, terminates it, and
+/// clears it, keeping its capacity.
+///
+/// ```
+/// $ text_buffer_basics
+/// "celery,pie,soup": length 15, capacity 64
+/// cleared: length 0, capacity 64
+/// ```
+///

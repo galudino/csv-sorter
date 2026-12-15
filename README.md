@@ -10,6 +10,18 @@ Projects 1 and 2 (a multiprocess and a multithreaded sorter over directory
 trees) build on this one, so the tokenizer and the table are components of
 their own, and the application is a thin `main.c` over them.
 
+| Where | What |
+|-------|------|
+| [`app/`](app/) | `simpleCSVsorter` itself |
+| [`components/`](components/) | The libraries: [`support`](components/support/), [`csv`](components/csv/) (the tokenizer), [`table`](components/table/) (keys and the sort) |
+| [`examples/`](examples/) | Small programs that use each component; built and checked by `ctest` |
+| [`tests/`](tests/) | doctest unit tests and app tests |
+| [`docs/`](docs/) | The Doxygen reference: main page, guides, diagrams |
+| [`data/`](data/) | Test inputs and expected outputs |
+| [`scripts/`](scripts/) | `generate_movies.py`, for IMDB-shaped inputs of any size |
+| [`.vscode/`](.vscode/) · [`.devcontainer/`](.devcontainer/) | VS Code tasks, debugging, formatting; Codespaces |
+| [`.github/workflows/`](.github/workflows/) | CI and the docs build |
+
 ## Building
 
 Needs CMake 3.25+, Ninja, and a C17 compiler. The tests are C++20 and fetch
@@ -21,6 +33,31 @@ cmake --preset debug && cmake --build --preset debug && ctest --preset debug
 
 The `release` and `asan-ubsan` presets work the same way. Executables land
 in `build/<preset>/bin`.
+
+## Documentation
+
+The Doxygen reference has a main page, guides to usage, the tokenizer, the
+sort, and development, the tokenizer's state diagram, call graphs, and the
+example programs:
+
+```bash
+cmake --build --preset debug --target docs    # needs doxygen and graphviz
+open build/debug/docs/html/index.html
+```
+
+The [Docs workflow](.github/workflows/docs.yml) builds it on every push;
+download `api-reference` from the run, or turn on GitHub Pages as its
+[README](.github/workflows/README.md) describes.
+
+## Developing in VS Code or Codespaces
+
+Open the folder and install the recommended extensions, or create a
+Codespace, whose container has every tool installed and builds on creation.
+clang-format runs on save; **Ctrl+Shift+B** builds; the **Run Task** menu has
+tasks to test, sort a file, run the examples, generate data, build and serve
+the docs, and lint; the Run and Debug view debugs the program with its input
+redirected, the tests, and the examples. See [`.vscode/`](.vscode/) and
+[`.devcontainer/`](.devcontainer/).
 
 ## Running
 
