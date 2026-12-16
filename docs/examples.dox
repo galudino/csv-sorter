@@ -15,7 +15,7 @@
 ///
 /// | Example | Shows | Run it |
 /// |---------|-------|--------|
-/// | read_records.c | Reading a file record by record; fields; line numbers; small chunks | `read_records data/movies.csv 7` |
+/// | read_records.c | Reading a file record by record; fields; line numbers; small chunks | `read_records data/sanity/noble_gases.csv 7` |
 /// | custom_dialect.c | Another dialect (`;`, `'`, no escape), read through a pipe | `custom_dialect` |
 /// | sort_file.c | Load, sort, and write with csv_table; reporting errors by line | `sort_file data/food.csv calories` |
 /// | text_buffer_basics.c | Appending to, terminating, and clearing a text_buffer | `text_buffer_basics` |

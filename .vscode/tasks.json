@@ -1,18 +1,18 @@
 {
+    // Every task runs a script in scripts/, so anything here also works in a
+    // terminal without VS Code. "Active preset" is the one chosen in CMake
+    // Tools' status bar (debug unless you change it).
     "version": "2.0.0",
     "tasks": [
         {
-            "label": "CMake: Configure",
-            "type": "cmake",
-            "command": "configure",
-            "preset": "${command:cmake.activeConfigurePresetName}",
-            "problemMatcher": []
-        },
-        {
-            "label": "CMake: Build",
-            "type": "cmake",
-            "command": "build",
-            "preset": "${command:cmake.activeBuildPresetName}",
+            "label": "Build",
+            "detail": "scripts/build.sh <active preset>",
+            "type": "shell",
+            "command": "scripts/build.sh",
+            "args": ["${command:cmake.activeConfigurePresetName}"],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
             "group": {
                 "kind": "build",
                 "isDefault": true
@@ -20,35 +20,37 @@
             "problemMatcher": ["$gcc"]
         },
         {
-            "label": "CMake: Clean",
-            "type": "cmake",
-            "command": "clean",
-            "preset": "${command:cmake.activeBuildPresetName}",
-            "problemMatcher": []
-        },
-        {
-            "label": "CMake: Clean Rebuild",
-            "type": "cmake",
-            "command": "cleanRebuild",
-            "preset": "${command:cmake.activeBuildPresetName}",
+            "label": "Build: Clean Rebuild",
+            "detail": "scripts/build.sh --clean <active preset>",
+            "type": "shell",
+            "command": "scripts/build.sh",
+            "args": ["--clean", "${command:cmake.activeConfigurePresetName}"],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
             "problemMatcher": ["$gcc"]
         },
         {
-            "label": "CMake: Test",
-            "type": "cmake",
-            "command": "ctest",
-            "preset": "${command:cmake.activeTestPresetName}",
-            "dependsOn": "CMake: Build",
+            "label": "Test",
+            "detail": "scripts/test.sh <active preset>",
+            "type": "shell",
+            "command": "scripts/test.sh",
+            "args": ["${command:cmake.activeConfigurePresetName}"],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
             "group": {
                 "kind": "test",
                 "isDefault": true
             },
-            "problemMatcher": []
+            "problemMatcher": ["$gcc"]
         },
         {
             "label": "Test: ASan + UBSan",
+            "detail": "scripts/test.sh asan-ubsan",
             "type": "shell",
-            "command": "cmake --preset asan-ubsan && cmake --build --preset asan-ubsan && ctest --preset asan-ubsan",
+            "command": "scripts/test.sh",
+            "args": ["asan-ubsan"],
             "options": {
                 "cwd": "${workspaceFolder}"
             },
@@ -56,96 +58,166 @@
             "problemMatcher": ["$gcc"]
         },
         {
-            "label": "Run: Sort a CSV",
-            "detail": "simpleCSVsorter -c <column> < <file>, printed to the terminal",
+            "label": "Run App: Sort a CSV",
+            "detail": "Saves data/sorted/simpleCSVsorter/<file>__<column>__<timestamp>.csv",
             "type": "shell",
-            "command": "'${command:cmake.buildDirectory}/bin/simpleCSVsorter' -c '${input:column}' < '${input:csv}'",
+            "command": "scripts/sort.sh",
+            "args": [
+                "--preset",
+                "${command:cmake.activeConfigurePresetName}",
+                "${input:csv}",
+                "${input:column}"
+            ],
             "options": {
                 "cwd": "${workspaceFolder}"
             },
-            "dependsOn": "CMake: Build",
             "problemMatcher": []
         },
         {
-            "label": "Run: Sort a CSV to a File",
-            "detail": "Writes <build dir>/sorted.csv and opens nothing else",
+            "label": "Run App: Sort a CSV to the Terminal",
+            "detail": "simpleCSVsorter -c <column> < <file>, printed",
             "type": "shell",
-            "command": "'${command:cmake.buildDirectory}/bin/simpleCSVsorter' -c '${input:column}' < '${input:csv}' > '${command:cmake.buildDirectory}/sorted.csv' && echo 'Wrote ${command:cmake.buildDirectory}/sorted.csv'",
+            "command": "scripts/sort.sh",
+            "args": [
+                "--preset",
+                "${command:cmake.activeConfigurePresetName}",
+                "--stdout",
+                "${input:csv}",
+                "${input:column}"
+            ],
             "options": {
                 "cwd": "${workspaceFolder}"
             },
-            "dependsOn": "CMake: Build",
             "problemMatcher": []
         },
         {
-            "label": "Run: Example: Read Records",
-            "type": "process",
-            "command": "${command:cmake.buildDirectory}/bin/read_records",
-            "args": ["${input:csv}", "${input:chunkSize}"],
-            "options": {
-                "cwd": "${workspaceFolder}"
-            },
-            "dependsOn": "CMake: Build",
-            "problemMatcher": []
-        },
-        {
-            "label": "Run: Example: Custom Dialect",
-            "type": "process",
-            "command": "${command:cmake.buildDirectory}/bin/custom_dialect",
-            "options": {
-                "cwd": "${workspaceFolder}"
-            },
-            "dependsOn": "CMake: Build",
-            "problemMatcher": []
-        },
-        {
-            "label": "Run: Example: Sort File",
-            "detail": "Writes <name>-sorted-<column>.csv next to the input",
-            "type": "process",
-            "command": "${command:cmake.buildDirectory}/bin/sort_file",
-            "args": ["${input:csv}", "${input:column}"],
-            "options": {
-                "cwd": "${workspaceFolder}"
-            },
-            "dependsOn": "CMake: Build",
-            "problemMatcher": []
-        },
-        {
-            "label": "Run: Example: Text Buffer Basics",
-            "type": "process",
-            "command": "${command:cmake.buildDirectory}/bin/text_buffer_basics",
-            "options": {
-                "cwd": "${workspaceFolder}"
-            },
-            "dependsOn": "CMake: Build",
-            "problemMatcher": []
-        },
-        {
-            "label": "Data: Generate Movies CSV",
-            "detail": "Writes data/generated/movies-<rows>.csv (gitignored)",
+            "label": "Run App: Benchmark",
+            "detail": "scripts/benchmark.sh: release build, every data set in data/benchmark/",
             "type": "shell",
-            "command": "mkdir -p data/generated && python3 scripts/generate_movies.py ${input:rows} > data/generated/movies-${input:rows}.csv && echo 'Wrote data/generated/movies-${input:rows}.csv'",
+            "command": "scripts/benchmark.sh",
             "options": {
                 "cwd": "${workspaceFolder}"
             },
+            "problemMatcher": []
+        },
+        {
+            "label": "Run Example: Read Records",
+            "detail": "read_records <file> <chunk size>",
+            "type": "shell",
+            "command": "scripts/example.sh",
+            "args": ["read_records", "${input:csv}", "${input:chunkSize}"],
+            "options": {
+                "cwd": "${workspaceFolder}",
+                "env": {
+                    "PRESET": "${command:cmake.activeConfigurePresetName}"
+                }
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Run Example: Custom Dialect",
+            "type": "shell",
+            "command": "scripts/example.sh",
+            "args": ["custom_dialect"],
+            "options": {
+                "cwd": "${workspaceFolder}",
+                "env": {
+                    "PRESET": "${command:cmake.activeConfigurePresetName}"
+                }
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Run Example: Sort File",
+            "detail": "Saves data/sorted/sort_file/<file>__<column>__<timestamp>.csv",
+            "type": "shell",
+            "command": "scripts/example.sh",
+            "args": ["sort_file", "${input:csv}", "${input:column}"],
+            "options": {
+                "cwd": "${workspaceFolder}",
+                "env": {
+                    "PRESET": "${command:cmake.activeConfigurePresetName}"
+                }
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Run Example: Text Buffer Basics",
+            "type": "shell",
+            "command": "scripts/example.sh",
+            "args": ["text_buffer_basics"],
+            "options": {
+                "cwd": "${workspaceFolder}",
+                "env": {
+                    "PRESET": "${command:cmake.activeConfigurePresetName}"
+                }
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Data: Download Large Benchmark CSVs",
+            "detail": "scripts/fetch_data.sh: sales records, 50,000 to 2 million rows (about 450 MB)",
+            "type": "shell",
+            "command": "scripts/fetch_data.sh",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Data: Copy Benchmark CSVs from a Folder",
+            "detail": "scripts/fetch_data.sh --from <folder>: also movie_metadata.csv",
+            "type": "shell",
+            "command": "scripts/fetch_data.sh",
+            "args": ["--from", "${input:dataFolder}"],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Data: Make Sorted Output Folders",
+            "detail": "For Debug sort_file, which writes data/sorted/sort_file/debug-session.csv",
+            "type": "shell",
+            "command": "mkdir",
+            "args": ["-p", "data/sorted/simpleCSVsorter", "data/sorted/sort_file"],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "hide": true,
             "problemMatcher": []
         },
         {
             "label": "Docs: Build",
-            "detail": "Doxygen HTML in <build dir>/docs/html",
-            "type": "cmake",
-            "command": "build",
-            "preset": "${command:cmake.activeBuildPresetName}",
-            "targets": ["docs"],
+            "detail": "Doxygen HTML in build/debug/docs/html",
+            "type": "shell",
+            "command": "scripts/docs.sh",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Docs: Open",
+            "detail": "Builds, then opens index.html in your browser",
+            "type": "shell",
+            "command": "scripts/docs.sh",
+            "args": ["--open"],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
             "problemMatcher": []
         },
         {
             "label": "Docs: Serve",
-            "detail": "Serves the HTML on port 8000; in Codespaces, open the forwarded port",
+            "detail": "Builds, then serves on port 8000; in a Codespace, open the forwarded port",
             "type": "shell",
-            "command": "python3 -m http.server 8000 --directory '${command:cmake.buildDirectory}/docs/html'",
+            "command": "scripts/docs.sh",
+            "args": ["--serve"],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
             "isBackground": true,
-            "dependsOn": "Docs: Build",
             "problemMatcher": {
                 "owner": "docs",
                 "pattern": {
@@ -161,7 +233,8 @@
         {
             "label": "Clang: Format Check",
             "type": "shell",
-            "command": "git ls-files '*.c' '*.h' '*.cpp' '*.hpp' | xargs clang-format --dry-run --Werror",
+            "command": "scripts/format.sh",
+            "args": ["--check"],
             "options": {
                 "cwd": "${workspaceFolder}"
             },
@@ -170,7 +243,7 @@
         {
             "label": "Clang: Format All",
             "type": "shell",
-            "command": "git ls-files '*.c' '*.h' '*.cpp' '*.hpp' | xargs clang-format -i",
+            "command": "scripts/format.sh",
             "options": {
                 "cwd": "${workspaceFolder}"
             },
@@ -179,11 +252,10 @@
         {
             "label": "Clang: Tidy",
             "type": "shell",
-            "command": "run-clang-tidy -quiet -p '${command:cmake.buildDirectory}' '^${workspaceFolder}/(app|components|examples|tests)/.*\\.(c|cpp)$'",
+            "command": "scripts/tidy.sh",
             "options": {
                 "cwd": "${workspaceFolder}"
             },
-            "dependsOn": "CMake: Configure",
             "problemMatcher": ["$gcc"]
         }
     ],
@@ -191,19 +263,31 @@
         {
             "id": "csv",
             "type": "pickString",
-            "description": "CSV to read (Data: Generate Movies CSV makes bigger ones)",
+            "description": "CSV to read (the large benchmark files need Data: Download or Data: Copy first)",
             "options": [
                 "data/food.csv",
-                "data/movies.csv",
-                "data/generated/movies-10000.csv",
-                "data/generated/movies-100000.csv"
+                "data/sanity/noble_gases.csv",
+                "data/sanity/no_tokens.csv",
+                "data/sanity/too_many_cols.csv",
+                "data/sanity/empty.csv",
+                "data/benchmark/movie_metadata.csv",
+                "data/benchmark/us-covid19-deaths-over-time.csv",
+                "data/benchmark/100-Sales-Records.csv",
+                "data/benchmark/1000-Sales-Records.csv",
+                "data/benchmark/5000-Sales-Records.csv",
+                "data/benchmark/10000-Sales-Records.csv",
+                "data/benchmark/50000-Sales-Records.csv",
+                "data/benchmark/100000-Sales-Records.csv",
+                "data/benchmark/500000-Sales-Records.csv",
+                "data/benchmark/1000000-Sales-Records.csv",
+                "data/benchmark/2m-Sales-Records.csv"
             ],
             "default": "data/food.csv"
         },
         {
             "id": "column",
             "type": "promptString",
-            "description": "Column to sort by (food.csv: food, calories, fat; movies.csv: movie_title, gross, ...)",
+            "description": "Column to sort by (food: food, calories; noble_gases: atomic_mass; movies: movie_title, gross; sales: Country, Total Profit; covid: state, tot_death)",
             "default": "food"
         },
         {
@@ -214,11 +298,9 @@
             "default": "65536"
         },
         {
-            "id": "rows",
-            "type": "pickString",
-            "description": "Number of rows to generate",
-            "options": ["1000", "10000", "100000", "1000000"],
-            "default": "10000"
+            "id": "dataFolder",
+            "type": "promptString",
+            "description": "Folder holding the benchmark CSVs (e.g. your course files)"
         }
     ]
 }

@@ -15,24 +15,34 @@ their own, and the application is a thin `main.c` over them.
 | [`app/`](app/) | `simpleCSVsorter` itself |
 | [`components/`](components/) | The libraries: [`support`](components/support/), [`csv`](components/csv/) (the tokenizer), [`table`](components/table/) (keys and the sort) |
 | [`examples/`](examples/) | Small programs that use each component; built and checked by `ctest` |
-| [`tests/`](tests/) | doctest unit tests and app tests |
+| [`tests/`](tests/) | Unit tests (C17, with a small harness of their own) and app tests |
 | [`docs/`](docs/) | The Doxygen reference: main page, guides, diagrams |
-| [`data/`](data/) | Test inputs and expected outputs |
-| [`scripts/`](scripts/) | `generate_movies.py`, for IMDB-shaped inputs of any size |
+| [`data/`](data/) | Edge-case inputs, real data sets for benchmarks, and expected outputs |
+| [`scripts/`](scripts/) | Build, test, sort, benchmark, fetch data, lint, docs: what the VS Code tasks run, usable from any terminal |
 | [`.vscode/`](.vscode/) · [`.devcontainer/`](.devcontainer/) | VS Code tasks, debugging, formatting; Codespaces |
 | [`.github/workflows/`](.github/workflows/) | CI and the docs build |
 
 ## Building
 
-Needs CMake 3.25+, Ninja, and a C17 compiler. The tests are C++20 and fetch
-[doctest](https://github.com/doctest/doctest) at configure time.
+Needs CMake 3.25+, Ninja, and a C17 compiler (GCC or Clang). Everything,
+tests included, is C; nothing is downloaded. Linux and macOS work as they are;
+on Windows, use WSL or the dev container, since the reader uses POSIX
+`read(2)`.
+
+```bash
+scripts/test.sh            # configure, build, and test the debug preset
+```
+
+which runs
 
 ```bash
 cmake --preset debug && cmake --build --preset debug && ctest --preset debug
 ```
 
-The `release` and `asan-ubsan` presets work the same way. Executables land
-in `build/<preset>/bin`.
+The `release` and `asan-ubsan` presets work the same way
+(`scripts/test.sh asan-ubsan`). Executables land in `build/<preset>/bin`.
+[`scripts/`](scripts/) has the rest: sorting a file, benchmarks, data, lint,
+and docs.
 
 ## Documentation
 
@@ -41,9 +51,11 @@ sort, and development, the tokenizer's state diagram, call graphs, and the
 example programs:
 
 ```bash
-cmake --build --preset debug --target docs    # needs doxygen and graphviz
-open build/debug/docs/html/index.html
+scripts/docs.sh --open    # needs doxygen and graphviz
 ```
+
+builds it into `build/debug/docs/html/` and opens `index.html` in your
+browser.
 
 The [Docs workflow](.github/workflows/docs.yml) builds it on every push;
 download `api-reference` from the run, or turn on GitHub Pages as its
@@ -51,18 +63,27 @@ download `api-reference` from the run, or turn on GitHub Pages as its
 
 ## Developing in VS Code or Codespaces
 
-Open the folder and install the recommended extensions, or create a
-Codespace, whose container has every tool installed and builds on creation.
-clang-format runs on save; **Ctrl+Shift+B** builds; the **Run Task** menu has
-tasks to test, sort a file, run the examples, generate data, build and serve
-the docs, and lint; the Run and Debug view debugs the program with its input
-redirected, the tests, and the examples. See [`.vscode/`](.vscode/) and
-[`.devcontainer/`](.devcontainer/).
+Open the folder and install the recommended extensions (clangd, CodeLLDB,
+CMake Tools), or create a Codespace, whose container has every tool installed
+and builds on creation. clang-format runs on save; **Ctrl+Shift+B** builds;
+the **Run Task** menu has tasks to test, sort a file, benchmark, run the
+examples, fetch data, build and serve the docs, and lint, each a script in
+[`scripts/`](scripts/); the Run and Debug view debugs the program with a file
+on its standard input, the tests, and the examples. See
+[`.vscode/`](.vscode/) and [`.devcontainer/`](.devcontainer/).
 
 ## Running
 
 ```bash
 cat movie_metadata.csv | ./build/release/bin/simpleCSVsorter -c movie_title > sorted.csv
+```
+
+or, keeping each run's output under its own name in `data/sorted/`:
+
+```bash
+scripts/sort.sh -p release data/benchmark/movie_metadata.csv movie_title
+# Sorted data/benchmark/movie_metadata.csv by 'movie_title' in 0.010s (release):
+#   data/sorted/simpleCSVsorter/movie_metadata__movie_title__2026-12-15__19-25-00.000.csv
 ```
 
 | Flag | Meaning |
@@ -96,7 +117,7 @@ components/
   csv/       csv_reader: record-at-a-time tokenizer over a file descriptor
   table/     csv_table: rows and their keys; mergesort.c
 app/         main.c: simpleCSVsorter
-tests/       doctest unit tests, and tests that run the app on data/
+tests/       unit tests, and tests that run the app on data/
 ```
 
 ### Tokenizer (`csv_reader`)
@@ -162,8 +183,8 @@ failed allocation leaves the rows as they were.
 
 `row_before()`, the comparison, is `static inline`, so it's compiled into the
 sort's loops rather than called through a function pointer as `qsort`'s
-comparator is. Timings on 400,000 rows (95 MB, generated to look like the
-IMDB data), best of 5, `-O3`:
+comparator is. Sort times alone, on 400,000 rows (95 MB, generated to look
+like the IMDB data, measured in a cloud container), best of 5, `-O3`:
 
 | Sort | `movie_title` | `director_name` | `gross` (number) |
 |------|--------------:|----------------:|-----------------:|
@@ -177,6 +198,24 @@ repetitive keys like names, because the cost of a text comparison is mostly
 the cache miss on the way to the text, not the call. Reading and tokenizing
 the same file takes about 500 ms, so that, not the sort, is where to look
 next.
+
+### End to end, on real data
+
+`scripts/benchmark.sh`: the whole run (read, sort, write to `/dev/null`) of
+the release build, best of 5, on an Apple M1 Max with Apple Clang 21.
+
+| Data set | Column | Size | Records | Time |
+|----------|--------|-----:|--------:|-----:|
+| `movie_metadata.csv` | `movie_title` | 1.5 MB | 5,043 | 10 ms |
+| `us-covid19-deaths-over-time.csv` | `tot_death` | 2.5 MB | 30,300 | 18 ms |
+| `10000-Sales-Records.csv` | `Country` | 1.2 MB | 10,000 | 10 ms |
+| `100000-Sales-Records.csv` | `Country` | 12.5 MB | 100,000 | 74 ms |
+| `500000-Sales-Records.csv` | `Country` | 62.4 MB | 500,000 | 421 ms |
+| `1000000-Sales-Records.csv` | `Country` | 124.8 MB | 1,000,000 | 874 ms |
+| `2m-Sales-Records.csv` | `Country` | 249.6 MB | 2,000,000 | 1.78 s |
+
+Time grows about linearly with size: roughly 140 MB/s throughout. See
+[`data/`](data/) for where each data set comes from.
 
 ## Assumptions
 
@@ -193,7 +232,7 @@ next.
 
 ## Testing
 
-`ctest` runs:
+`scripts/test.sh` (or `ctest`) runs:
 
 - **`csv_reader` tests**: every case at chunk sizes of 1, 2, 3, 7, and 64 KiB,
   so fields, enclosures, escapes, and CRLFs are split across chunks at every
@@ -204,13 +243,21 @@ next.
   `calories`; numeric and text detection; empty fields first; stability; keys
   that tie on their 8-byte prefix; no-break spaces; and errors. Two
   randomized tests sort 2,000 rows (more than one run, so merges run too)
-  and compare against `std::ranges::stable_sort`.
-- **App tests**: run `simpleCSVsorter` on `data/food.csv` and compare with the
-  expected files; check that bad arguments and unknown columns exit nonzero
-  with nothing on standard output.
+  and compare against a plainly stable insertion sort.
+- **App tests**: run `simpleCSVsorter` on `data/food.csv` and the
+  [edge-case inputs](data/sanity/) and compare with
+  [`data/expected/`](data/expected/); sort real data sets and check every
+  record comes out in order; check that bad arguments, an empty file, an
+  unknown column, and short records exit nonzero with nothing on standard
+  output.
+- **Example tests**: each program in `examples/`, against its expected output.
 
-All pass under the `debug`, `release`, and `asan-ubsan` presets with GCC, and
-in a Clang debug build, with warnings as errors; `clang-tidy` is clean. Separately, on a
+The tests are C17 like the rest, on a harness of about 150 lines
+([`tests/test_harness.h`](tests/test_harness.h)), so the project needs only a
+C compiler and nothing downloaded.
+
+All pass under the `debug`, `release`, and `asan-ubsan` presets with GCC and
+with Clang, with warnings as errors; `clang-tidy` is clean. Separately, on a
 generated 50,000-row IMDB-like file (quoted titles with commas, quotes, and
 line breaks; no-break spaces; empty fields), the output matched a Python
 reference built on the `csv` module byte for byte, for all 28 columns.

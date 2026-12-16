@@ -45,7 +45,7 @@ When two prefixes are equal:
   place: they're equal.
 - Otherwise, the first 8 bytes match, and `strcmp` decides from byte 8 on.
 
-`csv_table_tests.cpp` checks the cases at the boundary: keys of 7, 8, 9, and
+`csv_table_tests.c` checks the cases at the boundary: keys of 7, 8, 9, and
 10 bytes sharing a prefix.
 
 ## Mergesort
@@ -73,8 +73,8 @@ row_before() is `static inline`, so the compiler builds it into the sort's
 loops. `qsort` and the like take the comparison as a function pointer and
 call it every time, which costs a call and blocks optimization across it.
 
-Timings on 400,000 rows (95 MB, from `scripts/generate_movies.py`), best of
-5, `-O3`, GCC 13:
+Sort times alone, on 400,000 rows (95 MB, generated to look like the IMDB
+data, measured in a cloud container), best of 5, `-O3`, GCC 13:
 
 | Sort | `movie_title` | `director_name` | `gross` (number) |
 |------|--------------:|----------------:|-----------------:|

@@ -1,0 +1,18 @@
+# clangd: the language server behind the editor's diagnostics, completion,
+# and go-to-definition.
+#
+# It needs each file's real compile command (include paths, -std=c17,
+# _POSIX_C_SOURCE), which CMake writes to build/<preset>/compile_commands.json.
+# Configure the debug preset once (scripts/build.sh does) and this finds it.
+
+CompileFlags:
+  CompilationDatabase: build/debug
+
+---
+# Every header here is C. A header has no compile command of its own, so
+# without this clangd may guess C++ for it (and flag extern "C", or miss
+# C-only rules).
+If:
+  PathMatch: .*\.h
+CompileFlags:
+  Add: [-xc-header, -std=c17]

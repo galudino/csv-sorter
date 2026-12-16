@@ -1,0 +1,8 @@
+# Keep data files byte for byte as they were committed: some real data sets
+# here use CRLF line breaks, and the tests and SHA256SUMS depend on the exact
+# bytes.
+*.csv -text
+data/** -text
+
+# Shell scripts must keep LF line breaks to run, even from a Windows checkout.
+*.sh text eol=lf

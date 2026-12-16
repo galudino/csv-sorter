@@ -42,7 +42,7 @@ if(CSV_SORTER_BUILD_TESTS)
     add_test(NAME "examples/sort_file"
         COMMAND sh -c "\"$0\" food.csv calories && cmp food-sorted-calories.csv \"$1\""
             "$<TARGET_FILE:sort_file>"
-            "${csv_sorter_data_dir}/food-sorted-calories.csv"
+            "${csv_sorter_data_dir}/expected/food-sorted-calories.csv"
         WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
     )
 

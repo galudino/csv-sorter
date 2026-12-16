@@ -1,4 +1,6 @@
 {
+    // CodeLLDB (vadimcn.vscode-lldb) on macOS and Linux alike. "stdio" feeds
+    // a file to standard input, as the assignment's pipe does, without a shell.
     "version": "0.2.0",
     "inputs": [
         {
@@ -10,11 +12,19 @@
             }
         },
         {
-            "id": "testsPath",
+            "id": "readerTestsPath",
             "type": "command",
             "command": "cmake.launchTargetPath",
             "args": {
-                "targetName": "csv_sorter_tests"
+                "targetName": "csv_reader_tests"
+            }
+        },
+        {
+            "id": "tableTestsPath",
+            "type": "command",
+            "command": "cmake.launchTargetPath",
+            "args": {
+                "targetName": "csv_table_tests"
             }
         },
         {
@@ -37,7 +47,16 @@
             "id": "csv",
             "type": "pickString",
             "description": "CSV to read",
-            "options": ["data/food.csv", "data/movies.csv"],
+            "options": [
+                "data/food.csv",
+                "data/sanity/noble_gases.csv",
+                "data/sanity/no_tokens.csv",
+                "data/sanity/too_many_cols.csv",
+                "data/sanity/empty.csv",
+                "data/benchmark/100-Sales-Records.csv",
+                "data/benchmark/us-covid19-deaths-over-time.csv",
+                "data/benchmark/movie_metadata.csv"
+            ],
             "default": "data/food.csv"
         },
         {
@@ -47,80 +66,58 @@
             "default": "food"
         },
         {
-            "id": "testCase",
+            "id": "testFilter",
             "type": "promptString",
-            "description": "Test cases to run (doctest wildcard; * for all)",
-            "default": "*"
+            "description": "Run test cases whose names contain this (empty for all)",
+            "default": ""
         }
     ],
     "configurations": [
         {
-            // gdb runs the program through a shell, so "<" redirects stdin,
-            // as the assignment's pipe does.
             "name": "Debug simpleCSVsorter",
-            "type": "cppdbg",
+            "type": "lldb",
             "request": "launch",
             "program": "${input:sorterPath}",
-            "args": ["-c", "${input:column}", "<", "${workspaceFolder}/${input:csv}"],
-            "stopAtEntry": false,
-            "cwd": "${workspaceFolder}",
-            "environment": [],
-            "externalConsole": false,
-            "MIMode": "gdb",
-            "miDebuggerPath": "/usr/bin/gdb",
-            "setupCommands": [
-                {
-                    "description": "Enable GDB pretty printing",
-                    "text": "-enable-pretty-printing",
-                    "ignoreFailures": true
-                }
-            ]
+            "args": ["-c", "${input:column}"],
+            "stdio": ["${workspaceFolder}/${input:csv}", null, null],
+            "cwd": "${workspaceFolder}"
         },
         {
-            "name": "Debug csv_sorter_tests",
-            "type": "cppdbg",
+            "name": "Debug csv_reader_tests",
+            "type": "lldb",
             "request": "launch",
-            "program": "${input:testsPath}",
-            "args": ["--test-case=${input:testCase}"],
-            "stopAtEntry": false,
-            "cwd": "${workspaceFolder}",
-            "environment": [],
-            "externalConsole": false,
-            "MIMode": "gdb",
-            "miDebuggerPath": "/usr/bin/gdb",
-            "setupCommands": [
-                {
-                    "description": "Enable GDB pretty printing",
-                    "text": "-enable-pretty-printing",
-                    "ignoreFailures": true
-                }
-            ]
+            "program": "${input:readerTestsPath}",
+            "args": ["${input:testFilter}"],
+            "cwd": "${workspaceFolder}"
+        },
+        {
+            "name": "Debug csv_table_tests",
+            "type": "lldb",
+            "request": "launch",
+            "program": "${input:tableTestsPath}",
+            "args": ["${input:testFilter}"],
+            "cwd": "${workspaceFolder}"
         },
         {
             "name": "Debug read_records (1-byte chunks)",
-            "type": "cppdbg",
+            "type": "lldb",
             "request": "launch",
             "program": "${input:readRecordsPath}",
             "args": ["${workspaceFolder}/${input:csv}", "1"],
-            "stopAtEntry": false,
-            "cwd": "${workspaceFolder}",
-            "environment": [],
-            "externalConsole": false,
-            "MIMode": "gdb",
-            "miDebuggerPath": "/usr/bin/gdb"
+            "cwd": "${workspaceFolder}"
         },
         {
             "name": "Debug sort_file",
-            "type": "cppdbg",
+            "type": "lldb",
             "request": "launch",
             "program": "${input:sortFilePath}",
-            "args": ["${workspaceFolder}/${input:csv}", "${input:column}"],
-            "stopAtEntry": false,
+            "args": [
+                "${workspaceFolder}/${input:csv}",
+                "${input:column}",
+                "${workspaceFolder}/data/sorted/sort_file/debug-session.csv"
+            ],
             "cwd": "${workspaceFolder}",
-            "environment": [],
-            "externalConsole": false,
-            "MIMode": "gdb",
-            "miDebuggerPath": "/usr/bin/gdb"
+            "preLaunchTask": "Data: Make Sorted Output Folders"
         }
     ]
 }

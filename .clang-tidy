@@ -1,3 +1,14 @@
+# clang-tidy checks for the whole project, which is all C17.
+#
+# Turned off:
+# - modernize-use-trailing-return-type, modernize-use-using,
+#   modernize-macro-to-enum, performance-enum-size: C++-only advice.
+# - readability-magic-numbers, readability-identifier-length: too noisy for
+#   byte-level parsing code, where 'c' and 0x80 say what they mean.
+# - bugprone-easily-swappable-parameters: C APIs pass runs of same-typed
+#   arguments, such as (left, middle, right); the types cannot tell them apart.
+# - DeprecatedOrUnsafeBufferHandling: asks for C11 Annex K functions such as
+#   fprintf_s, which glibc and macOS do not provide.
 Checks: >
   -*,
   bugprone-*,
@@ -6,23 +17,22 @@ Checks: >
   modernize-*,
   readability-*,
   -modernize-use-trailing-return-type,
+  -modernize-use-using,
+  -modernize-macro-to-enum,
+  -performance-enum-size,
   -readability-magic-numbers,
-  -readability-identifier-length
+  -readability-identifier-length,
+  -bugprone-easily-swappable-parameters,
+  -clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling
 
 WarningsAsErrors: ''
 
-# Only report diagnostics from this project's headers, not fetched dependencies.
-HeaderFilterRegex: '.*/(app|components|tests)/.*'
+# Only report diagnostics from this project's headers.
+HeaderFilterRegex: '.*/(app|components|examples|tests)/.*'
 
 FormatStyle: file
 
 CheckOptions:
-  - key: modernize-use-auto.MinTypeNameLength
-    value: '5'
-  - key: readability-identifier-naming.NamespaceCase
-    value: lower_case
-  - key: readability-identifier-naming.ClassCase
-    value: lower_case
   - key: readability-identifier-naming.StructCase
     value: lower_case
   - key: readability-identifier-naming.FunctionCase
@@ -31,10 +41,6 @@ CheckOptions:
     value: lower_case
   - key: readability-identifier-naming.MemberCase
     value: lower_case
-  - key: readability-identifier-naming.PrivateMemberPrefix
-    value: 'm_'
-  - key: readability-identifier-naming.TemplateParameterCase
-    value: CamelCase
   - key: readability-identifier-naming.MacroDefinitionCase
     value: UPPER_CASE
   - key: readability-function-cognitive-complexity.IgnoreMacros

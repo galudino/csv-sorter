@@ -47,4 +47,4 @@ end-of-input rules, dialects, and trimming.
 ## See also
 
 - [`../../examples/read_records.c`](../../examples/read_records.c) · [`../../examples/custom_dialect.c`](../../examples/custom_dialect.c)
-- [`../../tests/csv_reader_tests.cpp`](../../tests/csv_reader_tests.cpp): every case at chunk sizes from 1 byte up.
+- [`../../tests/csv_reader_tests.c`](../../tests/csv_reader_tests.c): every case at chunk sizes from 1 byte up.
