@@ -258,18 +258,17 @@ static void fails_when_the_input_ends_inside_an_enclosure(void) {
 static void reads_a_field_longer_than_many_chunks(void) {
     enum { longest = 100000 };
 
-    // a,"xxx...",b and [a][xxx...][b], each with a NUL: 3 + 5 and 4 + 6 more bytes.
-    char *input = malloc(longest + 8);
-    char *expected = malloc(longest + 10);
-    REQUIRE(input != NULL && expected != NULL);
+    // The field, then a,"xxx...",b and [a][xxx...][b]; 16 bytes covers the
+    // punctuation and the NUL of each.
+    char *field = malloc(longest + 1);
+    char *input = malloc(longest + 16);
+    char *expected = malloc(longest + 16);
+    REQUIRE(field != NULL && input != NULL && expected != NULL);
 
-    memcpy(input, "a,\"", 3);
-    memset(input + 3, 'x', longest);
-    memcpy(input + 3 + longest, "\",b\n", 5);
-
-    memcpy(expected, "[a][", 4);
-    memset(expected + 4, 'x', longest);
-    memcpy(expected + 4 + longest, "][b]\n", 6);
+    memset(field, 'x', longest);
+    field[longest] = '\0';
+    (void)snprintf(input, longest + 16, "a,\"%s\",b\n", field);
+    (void)snprintf(expected, longest + 16, "[a][%s][b]\n", field);
 
     parsed result;
     parse(input, strlen(input), 7, csv_dialect_default(), &result);
@@ -279,6 +278,7 @@ static void reads_a_field_longer_than_many_chunks(void) {
 
     free(expected);
     free(input);
+    free(field);
 }
 
 static void init_rejects_dialects_it_cant_tell_apart(void) {
