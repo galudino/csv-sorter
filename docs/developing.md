@@ -4,15 +4,16 @@
 
 ## Requirements
 
-CMake 3.25+, Ninja, and a C17 compiler (GCC or Clang). The tests are C++20
-and fetch [doctest](https://github.com/doctest/doctest) when configured.
-Doxygen and Graphviz build this reference. The dev container in
-`.devcontainer/` has all of them.
+CMake 3.25+, Ninja, and a C17 compiler (GCC or Clang); the tests are C17
+too, and nothing is downloaded. Doxygen and Graphviz build this reference.
+The scripts in `scripts/` need bash. The dev container in `.devcontainer/`
+has all of them.
 
 ## Presets
 
 ```bash
-cmake --preset debug && cmake --build --preset debug && ctest --preset debug
+scripts/test.sh [preset]
+# or: cmake --preset debug && cmake --build --preset debug && ctest --preset debug
 ```
 
 | Preset | Build |
@@ -37,21 +38,24 @@ when configuring.
 
 `ctest` runs three kinds:
 
-- **Unit tests** (doctest, `tests/`): the tokenizer at chunk sizes from 1
-  byte to 64 KiB; the table's key detection, ordering, stability, and
-  errors; and randomized comparisons with `std::ranges::stable_sort`.
-- **App tests**: `simpleCSVsorter` on `data/food.csv`, compared with the
-  expected files, and its failures on bad arguments.
+- **Unit tests** (`tests/`, on the small harness in `test_harness.h`): the
+  tokenizer at chunk sizes from 1 byte to 64 KiB; the table's key detection,
+  ordering, stability, and errors; and randomized comparisons with a plainly
+  stable reference sort.
+- **App tests**: `simpleCSVsorter` on `data/food.csv` and the edge cases in
+  `data/sanity/`, compared with `data/expected/`; real data sets, checked for
+  order; and its failures on bad arguments and bad input.
 - **Example tests**: each program in `examples/`, checked against its
   expected output.
 
 ## Documentation
 
 ```bash
-cmake --build --preset debug --target docs
+scripts/docs.sh [--open | --serve]
 ```
 
-writes this reference to `build/debug/docs/html/index.html`.
+writes this reference to `build/debug/docs/html/index.html`, and opens or
+serves it.
 
 ## Style
 
@@ -60,8 +64,8 @@ writes this reference to `build/debug/docs/html/index.html`.
 command line:
 
 ```bash
-git ls-files '*.c' '*.h' '*.cpp' '*.hpp' | xargs clang-format -i
-run-clang-tidy -quiet -p build/debug '^.*/(app|components|examples|tests)/.*\.(c|cpp)$'
+scripts/format.sh [--check]
+scripts/tidy.sh
 ```
 
 Every declaration has a Doxygen comment in the `///` style, with `\brief`,
@@ -69,10 +73,13 @@ Every declaration has a Doxygen comment in the `///` style, with `\brief`,
 
 ## Test data
 
-`data/food.csv` is the assignment's example. `data/movies.csv` has 100 rows
-shaped like the IMDB data the assignments use, from
-`scripts/generate_movies.py`, which can write as many as you need:
+`data/food.csv` is the assignment's example; `data/sanity/` holds small
+edge cases (an empty file, a file with no delimiters, short rows); and
+`data/benchmark/` holds real data sets from 100 to 2 million records. The
+large ones aren't in git:
 
 ```bash
-scripts/generate_movies.py 100000 > /tmp/movies.csv
+scripts/fetch_data.sh          # download them
+scripts/benchmark.sh           # time the release build on each
+scripts/sort.sh <file> <column>  # sort one into data/sorted/
 ```

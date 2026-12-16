@@ -6,7 +6,7 @@
     },
     // Configure and build once at creation so IntelliSense, the test
     // explorer, and the run/debug buttons work as soon as the editor opens.
-    "postCreateCommand": "cmake --preset debug && cmake --build --preset debug",
+    "postCreateCommand": "scripts/build.sh debug",
     "forwardPorts": [8000],
     "portsAttributes": {
         "8000": {
@@ -17,17 +17,16 @@
     "customizations": {
         "vscode": {
             "extensions": [
-                "ms-vscode.cpptools",
+                "llvm-vs-code-extensions.vscode-clangd",
+                "vadimcn.vscode-lldb",
                 "ms-vscode.cmake-tools",
                 "cschlosser.doxdocgen",
                 "ms-vscode.live-server",
                 "bierner.markdown-preview-github-styles"
             ],
             "settings": {
-                // Use the container's clang-format and clang-tidy, so they
-                // match CI.
-                "C_Cpp.clang_format_path": "/usr/bin/clang-format",
-                "C_Cpp.codeAnalysis.clangTidy.path": "/usr/bin/clang-tidy"
+                // Use the container's clangd rather than downloading one.
+                "clangd.path": "/usr/bin/clangd"
             }
         }
     },

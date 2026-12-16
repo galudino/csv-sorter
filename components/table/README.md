@@ -44,4 +44,4 @@ and has the timings behind inlining.
 ## See also
 
 - [`../../examples/sort_file.c`](../../examples/sort_file.c): the per-file step Project 1 needs.
-- [`../../tests/csv_table_tests.cpp`](../../tests/csv_table_tests.cpp): ordering, stability, and randomized checks against `std::ranges::stable_sort`.
+- [`../../tests/csv_table_tests.c`](../../tests/csv_table_tests.c): ordering, stability, and randomized checks against a plainly stable reference sort.

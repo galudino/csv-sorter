@@ -100,5 +100,13 @@ compile_commands.json
 __pycache__/
 .venv/
 
-# Generated test data (Data: Generate Movies CSV); data/*.csv is tracked
-/data/generated/
+# Sorted output from scripts/sort.sh and the VS Code Run tasks
+/data/sorted/
+
+# Benchmark data too large for git; scripts/fetch_data.sh gets them.
+/data/benchmark/50000-Sales-Records.csv
+/data/benchmark/100000-Sales-Records.csv
+/data/benchmark/500000-Sales-Records.csv
+/data/benchmark/1000000-Sales-Records.csv
+/data/benchmark/2m-Sales-Records.csv
+/data/benchmark/movie_metadata.csv

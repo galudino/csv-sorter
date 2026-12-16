@@ -6,38 +6,38 @@
     "cmake.ctest.testExplorerIntegrationEnabled": true,
     "cmake.ctest.parallelJobs": 0,
 
-    "C_Cpp.default.configurationProvider": "ms-vscode.cmake-tools",
-    "C_Cpp.default.cStandard": "c17",
-    "C_Cpp.default.cppStandard": "c++20",
+    // Everything here is C17, headers included.
+    "files.associations": {
+        "*.h": "c",
+        "*.c": "c",
+        "*.dox": "c",
+        "Doxyfile.in": "properties"
+    },
 
-    // clang-format, from the repository's .clang-format, on every save.
-    "C_Cpp.formatting": "clangFormat",
-    "C_Cpp.clang_format_style": "file",
-    "C_Cpp.clang_format_fallbackStyle": "none",
-    "editor.formatOnSave": true,
+    // clangd gives diagnostics, completion, navigation, clang-tidy (from
+    // .clang-tidy) and clang-format (from .clang-format), using the compile
+    // commands CMake writes; see .clangd. Microsoft's C/C++ extension, if
+    // installed, would add a second, disagreeing set of squigglies, so its
+    // IntelliSense is off.
+    "C_Cpp.intelliSenseEngine": "disabled",
+    "clangd.arguments": ["--header-insertion=never", "--background-index"],
+    "[c]": {
+        "editor.defaultFormatter": "llvm-vs-code-extensions.vscode-clangd",
+        "editor.formatOnSave": true
+    },
+
     "editor.rulers": [100],
-
-    // clang-tidy, from the repository's .clang-tidy, as files are opened and saved.
-    "C_Cpp.codeAnalysis.clangTidy.enabled": true,
-    "C_Cpp.codeAnalysis.clangTidy.useBuildPath": true,
-    "C_Cpp.codeAnalysis.runAutomatically": true,
-
     "editor.insertSpaces": true,
     "editor.tabSize": 4,
     "files.insertFinalNewline": true,
     "files.trimTrailingWhitespace": true,
-    "files.associations": {
-        "*.dox": "cpp",
-        "Doxyfile.in": "properties"
-    },
-    "[c]": {
-        "editor.defaultFormatter": "ms-vscode.cpptools"
-    },
-    "[cpp]": {
-        "editor.defaultFormatter": "ms-vscode.cpptools"
-    },
     "[markdown]": {
         "editor.formatOnSave": false,
+        "files.trimTrailingWhitespace": false
+    },
+    // Data files are kept byte for byte (see .gitattributes).
+    "[csv]": {
+        "files.insertFinalNewline": false,
         "files.trimTrailingWhitespace": false
     },
 
@@ -60,9 +60,11 @@
     "doxdocgen.file.fileOrder": ["file", "brief", "empty", "author", "date"],
 
     "search.exclude": {
-        "build/": true
+        "build/": true,
+        "data/sorted/": true
     },
     "files.watcherExclude": {
-        "**/build/**": true
+        "**/build/**": true,
+        "**/data/sorted/**": true
     }
 }

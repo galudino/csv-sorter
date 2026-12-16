@@ -1,9 +1,0 @@
-# The tests are C++, but include the C components' headers, and clang-tidy
-# judges a header by the configuration of the file that includes it. Turn off
-# the C++-only advice for those headers.
-InheritParentConfig: true
-Checks: >
-  -modernize-use-using,
-  -modernize-macro-to-enum,
-  -performance-enum-size,
-  -bugprone-easily-swappable-parameters

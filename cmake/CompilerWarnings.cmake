@@ -24,9 +24,6 @@ function(csv_sorter_set_warnings target)
             -Wdouble-promotion
             -Wformat=2
             -Wimplicit-fallthrough
-            $<$<COMPILE_LANGUAGE:CXX>:-Wold-style-cast>
-            $<$<COMPILE_LANGUAGE:CXX>:-Wnon-virtual-dtor>
-            $<$<COMPILE_LANGUAGE:CXX>:-Woverloaded-virtual>
         )
     endif()
 endfunction()

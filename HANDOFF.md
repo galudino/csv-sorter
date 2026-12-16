@@ -32,15 +32,15 @@ was clean.
 | Area | Status |
 |------|--------|
 | Tokenizer, table, mergesort, app | Done |
-| Unit and app tests (doctest, ctest) | 47 tests, all passing |
-| Presets `debug`, `release`, `asan-ubsan` with GCC | Pass, warnings as errors |
-| Clang 18 plain debug build | Passes |
-| Clang 18 with ASan/UBSan | **Not run**: the cloud container had no `libclang-rt` |
+| Unit and app tests (C17 harness, ctest) | 37 unit test cases in 2 executables, 15 app tests, 4 example tests; all passing |
+| Presets `debug`, `release`, `asan-ubsan` with GCC | Pass, warnings as errors (cloud session) |
+| Presets `debug`, `release`, `asan-ubsan` with Apple Clang 21 | Pass, warnings as errors (local, macOS) |
 | clang-format, clang-tidy | Clean |
 | Doxygen (1.9.8) | Zero warnings |
 | End-to-end check | 50,000 generated IMDB-like rows matched a Python `csv`-module reference byte for byte on all 28 columns |
+| Benchmarks on real data | `scripts/benchmark.sh` on an M1 Max; numbers in `README.md` |
 | GitHub Actions (CI, Docs) | **Never observed**: first runs started on the push |
-| `.vscode/` tasks, launch, settings | **Never opened in VS Code** |
+| `.vscode/` tasks, launch, settings | Reworked for clangd and CodeLLDB; every task is a script in `scripts/`, and the scripts were run from a terminal. The tasks and launch configurations themselves haven't been run from VS Code |
 | `.devcontainer/` | **Never built**: no Docker in the cloud container |
 
 ## Open items, best done on a real machine
@@ -59,34 +59,31 @@ order; the owner may add more.
      fix the sources rather than loosening the check.
    - The Clang ASan/UBSan matrix entry has never run anywhere. If it fails,
      that's new information, not a regression.
-2. **Run the Clang sanitizer build locally:** configure `asan-ubsan` with
-   `CC=clang CXX=clang++` and run `ctest`.
+2. ~~Run the Clang sanitizer build locally.~~ Done with Apple Clang 21.
 3. **Open the folder in VS Code and try everything in `.vscode/`.**
-   - `launch.json` uses `cppdbg` with `"MIMode": "gdb"` and
-     `"miDebuggerPath": "/usr/bin/gdb"`. **On macOS that fails**: add `osx`
-     overrides (`"MIMode": "lldb"`, no `miDebuggerPath`), or switch to the
-     CodeLLDB extension. The configurations rely on stdin redirection
-     (`< file` in `args`); check it works with lldb.
-   - Run each task once: build, test, ASan, Run: Sort a CSV (both), every
-     Run: Example, Data: Generate Movies CSV, Docs: Build, Docs: Serve, and the
-     three Clang tasks. Tasks use `python3`, `clang-format` and
-     `run-clang-tidy`; on macOS with Homebrew LLVM these may not be on `PATH`.
-   - Check that clang-format runs on save and that typing `///` above a
-     function gives a block in the repository's style.
+   - `launch.json` now uses CodeLLDB (`"type": "lldb"`, with `"stdio"` for
+     the input file). Check each configuration starts and stops at a
+     breakpoint.
+   - Run each task once from VS Code. The scripts behind them all ran from a
+     terminal; what's untested is the `${command:cmake.activeConfigurePresetName}`
+     plumbing.
+   - Check that clangd shows no squigglies once `build/debug` is configured,
+     that clang-format runs on save, and that typing `///` above a function
+     gives a block in the repository's style.
 4. **Build the dev container** (Dev Containers: Reopen in Container) or create
    a Codespace. `postCreateCommand` configures and builds `debug`; check that,
    the extensions, and that port 8000 forwards for Docs: Serve.
-5. **Fix the platform-specific line in `README.md`:** the Documentation
-   section says `open build/debug/docs/html/index.html`, which is macOS only.
-   Mention `xdg-open` too, or just say to open the file.
+5. ~~Fix the platform-specific `open` in `README.md`.~~ Done: `scripts/docs.sh --open`
+   uses `open` or `xdg-open`.
 6. **Optional: GitHub Pages for the docs.** The repo is private, so Pages needs
    a paid plan. If available: Settings → Pages → Source: GitHub Actions, then
    add the repository variable `PUBLISH_DOCS=true`.
-7. **Optional: benchmark on real hardware.** The timings in `README.md` and
-   `docs/sorting.md` were taken in a cloud container on 400,000 generated rows
-   (95 MB, `-O3`). Re-run them on a real machine, and on the real IMDB
-   `movie_metadata.csv` if the owner has it (don't commit it), and update both
-   files if the numbers change much.
+7. ~~Benchmark on real hardware.~~ Done: end-to-end times on real data are
+   in `README.md`. The sort-only comparison table (inlined vs. function
+   pointer vs. `qsort`) is still from the cloud container.
+8. **Try `scripts/fetch_data.sh` without `--from`.** Its URLs answer (checked
+   with header-only requests), but nothing was downloaded, so whether the
+   downloads match `SHA256SUMS` is unknown. A mismatch is reported, not fatal.
 
 Building needs POSIX (`read(2)`, `sh`, `cmp`): Linux and macOS work, and on
 Windows use WSL or the dev container.
@@ -115,9 +112,10 @@ components/csv/      csv_reader: chunked read(2) + FSM tokenizer
 components/table/    csv_table (rows, keys, load/sort/write), mergesort.c
 app/                 main.c -> simpleCSVsorter
 examples/            four programs, checked by ctest, quoted in the docs
-tests/               doctest (C++20) unit tests + app tests on data/
+tests/               C17 unit tests on a small harness + app tests on data/
 docs/                Doxyfile.in, main page and guides (Doxygen input)
-scripts/             generate_movies.py (IMDB-shaped CSVs)
+data/                food.csv, sanity/ edge cases, benchmark/ real data, expected/
+scripts/             bash: build, test, sort, benchmark, fetch data, lint, docs
 ```
 
 - **Tokenizer:** reads 64 KiB chunks; states FIELD_START, FIELD, FIELD_ESCAPE,
@@ -137,15 +135,14 @@ scripts/             generate_movies.py (IMDB-shaped CSVs)
 ## Commands
 
 ```bash
-cmake --preset debug && cmake --build --preset debug && ctest --preset debug
-cmake --preset asan-ubsan && cmake --build --preset asan-ubsan && ctest --preset asan-ubsan
-cmake --build --preset debug --target docs          # needs doxygen + graphviz
-clang-format --dry-run --Werror $(git ls-files '*.c' '*.h' '*.cpp' '*.hpp')
-run-clang-tidy -quiet -p build/debug "$PWD/(components|app|examples)/"
-scripts/generate_movies.py 100000 > data/generated/movies-100000.csv
+scripts/test.sh [debug|release|asan-ubsan]
+scripts/sort.sh <file.csv> <column>      # output in data/sorted/simpleCSVsorter/
+scripts/benchmark.sh
+scripts/fetch_data.sh [--from <dir>]
+scripts/docs.sh [--open|--serve]         # needs doxygen + graphviz
+scripts/format.sh --check
+scripts/tidy.sh
 ```
-
-The first configure fetches doctest v2.5.3, so it needs network access.
 
 ## Conventions to keep
 
@@ -154,7 +151,14 @@ The owner wants code in **their current style**, taken from their 2026 repos
 `sentinel-firmware`, `sentinel-client`). **Don't** model anything on their
 older (2018–2021) projects.
 
-- C17 (`-std=c17`, `_POSIX_C_SOURCE=200809L` per target); tests in C++20.
+- C17 everywhere (`-std=c17`, `_POSIX_C_SOURCE=200809L` per target),
+  tests included: the project is `LANGUAGES C` only. A C++ variant is
+  planned as a separate project; the headers keep their `extern "C"` guards
+  for it.
+- Sorted output goes to `data/sorted/<program>/<file>__<column>__<YYYY-MM-DD__HH-MM-SS.sss>.csv`
+  (`scripts/common.sh`), never next to the input.
+- VS Code tasks call scripts in `scripts/`; keep them usable without VS Code.
+  Task labels: `Run App: ...`, `Run Example: ...`.
 - Typedef'd structs with `self` first; `init`/`deinit` pairs; fallible
   functions return `status_code`, and library code never prints or exits.
 - `///` Doxygen blocks with `\file`, `\brief`, `\details`, `\param`, `\return`,
