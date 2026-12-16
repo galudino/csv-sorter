@@ -13,7 +13,7 @@ need bash (3.2, as macOS ships, or later), CMake, and Ninja.
 | [`benchmark.sh`](benchmark.sh) | Time the release build on every data set in `data/benchmark/`, best of 3 (`-r` to change) |
 | [`fetch_data.sh`](fetch_data.sh) | Download the large benchmark CSVs, or copy them from a folder with `--from`; checks them against `SHA256SUMS` |
 | [`format.sh`](format.sh) | clang-format every C file; `--check` changes nothing and fails if any file needs it |
-| [`tidy.sh`](tidy.sh) | clang-tidy every C source (finds Homebrew's LLVM on macOS, where Xcode has none) |
+| [`tidy.sh`](tidy.sh) | clang-tidy every C source; prefers clang-tidy 18, the version CI runs (`brew install llvm@18` on macOS, where Xcode has none), and warns when it has to use another |
 | [`docs.sh`](docs.sh) | Build the Doxygen HTML; `--open` opens it, `--serve` serves it on port 8000 |
 | [`common.sh`](common.sh) | Shared functions the others source: presets, output paths, timestamps |
 
